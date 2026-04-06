@@ -1,0 +1,1218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Cipher Wheel — Classic Encryption Playground</title>
+  <meta name="description" content="Encode and decode secret messages using classic ciphers — Caesar, Vigenère, Rail Fence, and Atbash — with a stunning interactive rotary cipher wheel.">
+  <meta name="robots" content="index, follow">
+  <link rel="canonical" href="https://cipherwheel.builtbycrew.online/">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Cipher Wheel — Classic Encryption Playground">
+  <meta property="og:description" content="Encode and decode secret messages using classic ciphers — Caesar, Vigenère, Rail Fence, and Atbash — with a stunning interactive rotary cipher wheel.">
+  <meta property="og:url" content="https://cipherwheel.builtbycrew.online/">
+  <meta property="og:site_name" content="BuiltByCrew">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Cipher Wheel — Classic Encryption Playground">
+  <meta name="twitter:description" content="Encode and decode secret messages using classic ciphers — Caesar, Vigenère, Rail Fence, and Atbash — with a stunning interactive rotary cipher wheel.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%23b5780c' stroke='%23d4a017' stroke-width='2'/%3E%3Ccircle cx='16' cy='16' r='9' fill='none' stroke='%23f0c040' stroke-width='1.5'/%3E%3Ccircle cx='16' cy='16' r='3' fill='%23f0c040'/%3E%3C/svg%3E">
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;0,700;1,400&family=Courier+Prime:ital,wght@0,400;0,700;1,400&display=swap');
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --brass:       #c8922a;
+      --brass-light: #e8b84a;
+      --brass-dark:  #8a5e10;
+      --copper:      #b5651d;
+      --mahogany:    #1a0d06;
+      --wood-dark:   #120900;
+      --wood-mid:    #2a150a;
+      --parchment:   #f5e6c8;
+      --parchment-dk:#d9c49e;
+      --ink:         #2c1a0e;
+      --amber:       #e8a020;
+      --amber-glow:  #ffcc44;
+      --rust:        #8b3a1a;
+      --text-muted:  #a08060;
+      --border:      #6b4520;
+    }
+
+    html, body {
+      height: 100%;
+      background: var(--wood-dark);
+      color: var(--parchment);
+      font-family: 'Cormorant Garamond', 'Georgia', serif;
+    }
+
+    body {
+      min-height: 100vh;
+      background:
+        radial-gradient(ellipse at 20% 20%, rgba(90,45,10,0.4) 0%, transparent 60%),
+        radial-gradient(ellipse at 80% 80%, rgba(60,20,5,0.5) 0%, transparent 60%),
+        repeating-linear-gradient(
+          90deg,
+          transparent,
+          transparent 3px,
+          rgba(0,0,0,0.03) 3px,
+          rgba(0,0,0,0.03) 4px
+        ),
+        repeating-linear-gradient(
+          0deg,
+          transparent,
+          transparent 3px,
+          rgba(0,0,0,0.02) 3px,
+          rgba(0,0,0,0.02) 4px
+        ),
+        linear-gradient(160deg, #1e0e06 0%, #120900 40%, #1a0a04 100%);
+      background-attachment: fixed;
+    }
+
+    /* ── HEADER ── */
+    header {
+      text-align: center;
+      padding: 2.5rem 1rem 1rem;
+      animation: fadeDown 0.8s ease both;
+    }
+    header h1 {
+      font-size: clamp(2rem, 5vw, 3.2rem);
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      background: linear-gradient(135deg, var(--brass-light) 0%, var(--amber) 40%, var(--copper) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      text-shadow: none;
+      filter: drop-shadow(0 2px 8px rgba(200,146,42,0.5));
+    }
+    header p {
+      margin-top: 0.4rem;
+      font-size: 1.05rem;
+      font-style: italic;
+      color: var(--text-muted);
+      letter-spacing: 0.04em;
+    }
+
+    /* Decorative gear */
+    .gear-deco {
+      display: inline-block;
+      margin: 0 0.6rem;
+      opacity: 0.5;
+      animation: spin 12s linear infinite;
+      vertical-align: middle;
+    }
+    .gear-deco.rev { animation-direction: reverse; animation-duration: 18s; }
+
+    /* ── MAIN LAYOUT ── */
+    main {
+      max-width: 980px;
+      margin: 0 auto;
+      padding: 0 1rem 2rem;
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 1.5rem;
+      animation: fadeUp 0.9s 0.2s ease both;
+    }
+
+    @media (min-width: 700px) {
+      main {
+        grid-template-columns: auto 1fr;
+        align-items: start;
+      }
+    }
+
+    /* ── WHEEL SECTION ── */
+    .wheel-section {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.8rem;
+    }
+
+    #cipher-wheel-svg {
+      width: clamp(260px, 40vw, 340px);
+      height: clamp(260px, 40vw, 340px);
+      filter: drop-shadow(0 8px 32px rgba(200,146,42,0.35));
+      transition: filter 0.3s;
+    }
+
+    /* ── CONTROL PANEL ── */
+    .panel {
+      background:
+        linear-gradient(145deg, rgba(42,21,10,0.95) 0%, rgba(26,13,6,0.98) 100%);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 1.4rem;
+      box-shadow:
+        inset 0 1px 0 rgba(200,146,42,0.2),
+        0 4px 24px rgba(0,0,0,0.6);
+    }
+
+    /* Cipher mode tabs */
+    .cipher-tabs {
+      display: flex;
+      gap: 0.4rem;
+      flex-wrap: wrap;
+      margin-bottom: 1.2rem;
+    }
+    .cipher-tab {
+      flex: 1;
+      min-width: 80px;
+      padding: 0.5rem 0.6rem;
+      background: rgba(0,0,0,0.4);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      color: var(--text-muted);
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 0.9rem;
+      font-weight: 600;
+      letter-spacing: 0.05em;
+      cursor: pointer;
+      transition: all 0.25s;
+      text-align: center;
+    }
+    .cipher-tab:hover {
+      border-color: var(--brass);
+      color: var(--brass-light);
+      background: rgba(200,146,42,0.1);
+    }
+    .cipher-tab.active {
+      background: linear-gradient(135deg, rgba(200,146,42,0.25), rgba(181,101,29,0.2));
+      border-color: var(--brass-light);
+      color: var(--amber-glow);
+      box-shadow: 0 0 12px rgba(200,146,42,0.3), inset 0 1px 0 rgba(255,200,70,0.15);
+    }
+    .cipher-tab:active { transform: scale(0.96); }
+
+    /* Section label */
+    .label {
+      display: block;
+      font-size: 0.78rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--brass);
+      margin-bottom: 0.4rem;
+      font-weight: 600;
+    }
+
+    /* Key control */
+    .key-row {
+      margin-bottom: 1rem;
+      animation: fadeIn 0.3s ease;
+    }
+    .key-input {
+      width: 100%;
+      padding: 0.55rem 0.8rem;
+      background: rgba(10,5,2,0.7);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      color: var(--parchment);
+      font-family: 'Courier Prime', monospace;
+      font-size: 1rem;
+      transition: border-color 0.2s, box-shadow 0.2s;
+      -moz-appearance: textfield;
+    }
+    .key-input::-webkit-inner-spin-button,
+    .key-input::-webkit-outer-spin-button { -webkit-appearance: none; }
+    .key-input:focus {
+      outline: none;
+      border-color: var(--brass);
+      box-shadow: 0 0 0 2px rgba(200,146,42,0.25);
+    }
+    input[type="range"].key-slider {
+      width: 100%;
+      margin-top: 0.5rem;
+      accent-color: var(--brass);
+      cursor: pointer;
+    }
+    .shift-display {
+      text-align: right;
+      font-family: 'Courier Prime', monospace;
+      font-size: 1.3rem;
+      color: var(--amber-glow);
+      margin-top: 0.2rem;
+    }
+
+    /* Encode/Decode toggle */
+    .toggle-row {
+      display: flex;
+      gap: 0.5rem;
+      margin-bottom: 1rem;
+    }
+    .mode-btn {
+      flex: 1;
+      padding: 0.6rem;
+      border-radius: 4px;
+      border: 1px solid var(--border);
+      background: rgba(0,0,0,0.4);
+      color: var(--text-muted);
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.25s;
+      letter-spacing: 0.05em;
+    }
+    .mode-btn:hover { border-color: var(--brass); color: var(--brass-light); }
+    .mode-btn.active {
+      background: linear-gradient(135deg, rgba(139,58,26,0.5), rgba(181,101,29,0.3));
+      border-color: var(--copper);
+      color: var(--parchment);
+      box-shadow: 0 0 10px rgba(181,101,29,0.3);
+    }
+    .mode-btn:active { transform: scale(0.96); }
+
+    /* Text areas */
+    .text-group { margin-bottom: 1rem; }
+    .cipher-textarea {
+      width: 100%;
+      min-height: 100px;
+      padding: 0.7rem 0.9rem;
+      background: rgba(245,230,200,0.07);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      color: var(--parchment);
+      font-family: 'Courier Prime', monospace;
+      font-size: 0.95rem;
+      line-height: 1.6;
+      resize: vertical;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    .cipher-textarea:focus {
+      outline: none;
+      border-color: var(--brass);
+      box-shadow: 0 0 0 2px rgba(200,146,42,0.2);
+    }
+    .cipher-textarea.output-area {
+      background: rgba(245,230,200,0.05);
+      color: var(--amber-glow);
+      cursor: default;
+      font-style: italic;
+    }
+
+    /* Output row */
+    .output-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 0.4rem;
+    }
+    .copy-btn {
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+      padding: 0.3rem 0.8rem;
+      background: rgba(200,146,42,0.15);
+      border: 1px solid var(--brass-dark);
+      border-radius: 4px;
+      color: var(--brass-light);
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 0.82rem;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .copy-btn:hover {
+      background: rgba(200,146,42,0.3);
+      border-color: var(--brass-light);
+      color: var(--amber-glow);
+    }
+    .copy-btn:active { transform: scale(0.95); }
+    .copy-btn.copied {
+      background: rgba(60,120,40,0.3);
+      border-color: #6da84a;
+      color: #9de06a;
+    }
+
+    /* Info box */
+    .cipher-info {
+      padding: 0.7rem 0.9rem;
+      background: rgba(0,0,0,0.3);
+      border-left: 3px solid var(--brass-dark);
+      border-radius: 0 4px 4px 0;
+      font-size: 0.88rem;
+      color: var(--text-muted);
+      font-style: italic;
+      line-height: 1.5;
+      margin-top: 0.5rem;
+      transition: opacity 0.3s;
+    }
+
+    /* Divider */
+    .brass-rule {
+      border: none;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, var(--brass-dark), transparent);
+      margin: 1.2rem 0;
+    }
+
+    /* ── WHEEL SVG INTERNALS ── */
+    .wheel-outer-ring { fill: url(#outerGradient); }
+    .wheel-inner-ring { fill: url(#innerGradient); }
+    .wheel-hub       { fill: url(#hubGradient); }
+    .tick-mark       { stroke: var(--brass-dark); stroke-width: 1.2; }
+    .outer-letter    { font-family: 'Cormorant Garamond', Georgia, serif; font-size: 11px; font-weight: 700; fill: var(--parchment); }
+    .inner-letter    { font-family: 'Courier Prime', monospace; font-size: 10px; font-weight: 700; fill: var(--amber-glow); }
+
+    /* ── FOOTER ── */
+    footer {
+      text-align: center;
+      padding: 1.5rem 1rem;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      border-top: 1px solid rgba(107,69,32,0.4);
+      margin-top: 1rem;
+    }
+    footer a {
+      color: var(--brass);
+      text-decoration: none;
+      transition: color 0.2s;
+    }
+    footer a:hover { color: var(--amber-glow); }
+
+    /* ── ANIMATIONS ── */
+    @keyframes fadeDown {
+      from { opacity: 0; transform: translateY(-20px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(20px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to   { opacity: 1; }
+    }
+    @keyframes spin {
+      from { transform: rotate(0deg); }
+      to   { transform: rotate(360deg); }
+    }
+    @keyframes wheelPulse {
+      0%   { filter: drop-shadow(0 8px 32px rgba(200,146,42,0.35)); }
+      50%  { filter: drop-shadow(0 8px 40px rgba(232,160,32,0.65)); }
+      100% { filter: drop-shadow(0 8px 32px rgba(200,146,42,0.35)); }
+    }
+    .wheel-pulse { animation: wheelPulse 0.6s ease; }
+
+    @keyframes ripple {
+      from { opacity: 0.6; transform: scale(0); }
+      to   { opacity: 0;   transform: scale(2.5); }
+    }
+
+    /* Notification toast */
+    #toast {
+      position: fixed;
+      bottom: 1.5rem;
+      left: 50%;
+      transform: translateX(-50%) translateY(80px);
+      background: rgba(200,146,42,0.95);
+      color: var(--mahogany);
+      font-family: 'Cormorant Garamond', serif;
+      font-weight: 700;
+      font-size: 0.95rem;
+      padding: 0.6rem 1.4rem;
+      border-radius: 4px;
+      letter-spacing: 0.06em;
+      transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+      pointer-events: none;
+      z-index: 100;
+    }
+    #toast.show { transform: translateX(-50%) translateY(0); }
+
+    /* Rail fence diagram hint */
+    .rail-hint {
+      font-family: 'Courier Prime', monospace;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      text-align: center;
+      margin-top: 0.3rem;
+      letter-spacing: 0.04em;
+    }
+
+    /* Scrollbar */
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: var(--wood-dark); }
+    ::-webkit-scrollbar-thumb { background: var(--brass-dark); border-radius: 3px; }
+
+  </style>
+</head>
+<body>
+
+<header>
+  <div>
+    <svg class="gear-deco" width="28" height="28" viewBox="0 0 28 28" aria-hidden="true">
+      <path fill="#8a5e10" d="M14 8a6 6 0 1 0 0 12A6 6 0 0 0 14 8zm0 2a4 4 0 1 1 0 8 4 4 0 0 1 0-8zm-1-8h2v3h-2zm0 23h2v3h-2zM3 13h3v2H3zm19 0h3v2h-3zM5.636 5.636l1.414 1.414-2.121 2.121-1.414-1.414zm14.314 14.314 1.414 1.414-2.121 2.121-1.414-1.414zM5.636 22.364l-1.414-1.414 2.121-2.121 1.414 1.414zM19.95 7.05l-1.414-1.414 2.121-2.121 1.414 1.414z"/>
+    </svg>
+    <h1>Cipher Wheel</h1>
+    <svg class="gear-deco rev" width="22" height="22" viewBox="0 0 28 28" aria-hidden="true">
+      <path fill="#8a5e10" d="M14 8a6 6 0 1 0 0 12A6 6 0 0 0 14 8zm0 2a4 4 0 1 1 0 8 4 4 0 0 1 0-8zm-1-8h2v3h-2zm0 23h2v3h-2zM3 13h3v2H3zm19 0h3v2h-3zM5.636 5.636l1.414 1.414-2.121 2.121-1.414-1.414zm14.314 14.314 1.414 1.414-2.121 2.121-1.414-1.414zM5.636 22.364l-1.414-1.414 2.121-2.121 1.414 1.414zM19.95 7.05l-1.414-1.414 2.121-2.121 1.414 1.414z"/>
+    </svg>
+  </div>
+  <p>Classical Encryption Playground</p>
+</header>
+
+<main>
+  <!-- WHEEL -->
+  <div class="wheel-section">
+    <svg id="cipher-wheel-svg" viewBox="0 0 340 340" role="img" aria-label="Cipher wheel showing alphabet mapping">
+      <defs>
+        <radialGradient id="outerGradient" cx="40%" cy="35%" r="65%">
+          <stop offset="0%"   stop-color="#e8b84a"/>
+          <stop offset="30%"  stop-color="#c8922a"/>
+          <stop offset="70%"  stop-color="#8a5e10"/>
+          <stop offset="100%" stop-color="#5c3a08"/>
+        </radialGradient>
+        <radialGradient id="innerGradient" cx="40%" cy="35%" r="65%">
+          <stop offset="0%"   stop-color="#b5651d"/>
+          <stop offset="40%"  stop-color="#8a4510"/>
+          <stop offset="100%" stop-color="#4a2008"/>
+        </radialGradient>
+        <radialGradient id="hubGradient" cx="40%" cy="35%" r="65%">
+          <stop offset="0%"   stop-color="#e8b84a"/>
+          <stop offset="50%"  stop-color="#c8922a"/>
+          <stop offset="100%" stop-color="#7a4808"/>
+        </radialGradient>
+        <filter id="engrave">
+          <feDropShadow dx="0.5" dy="0.8" stdDeviation="0.4" flood-color="#3a2008" flood-opacity="0.8"/>
+        </filter>
+        <filter id="glow">
+          <feGaussianBlur stdDeviation="2" result="blur"/>
+          <feComposite in="SourceGraphic" in2="blur" operator="over"/>
+        </filter>
+      </defs>
+
+      <!-- Outer decorative ring (fixed) -->
+      <circle cx="170" cy="170" r="168" fill="#2a1505" stroke="#6b4520" stroke-width="1"/>
+      <circle cx="170" cy="170" r="162" fill="#1a0d06" stroke="#4a2e10" stroke-width="0.5"/>
+
+      <!-- Outer brass ring - plaintext (fixed) -->
+      <circle cx="170" cy="170" r="158" class="wheel-outer-ring" stroke="#b5780c" stroke-width="1.5"/>
+      <!-- Tick marks on outer ring -->
+      <g id="outer-ticks"></g>
+
+      <!-- Outer letters (plaintext A-Z, fixed) -->
+      <g id="outer-letters" filter="url(#engrave)"></g>
+
+      <!-- Inner ring - ciphertext (rotates) -->
+      <g id="inner-wheel">
+        <circle cx="170" cy="170" r="120" class="wheel-inner-ring" stroke="#d4830a" stroke-width="1.5"/>
+        <!-- Inner decorative pattern -->
+        <circle cx="170" cy="170" r="115" fill="none" stroke="#7a4808" stroke-width="0.8" stroke-dasharray="4 3"/>
+        <!-- Inner letters (cipher output) -->
+        <g id="inner-letters" filter="url(#engrave)"></g>
+        <!-- Spoke lines -->
+        <g id="inner-spokes" opacity="0.25"></g>
+      </g>
+
+      <!-- Hub -->
+      <circle cx="170" cy="170" r="52" class="wheel-hub" stroke="#d4a017" stroke-width="2"/>
+      <circle cx="170" cy="170" r="46" fill="none" stroke="#8a5e10" stroke-width="1"/>
+      <!-- Hub text -->
+      <text x="170" y="164" text-anchor="middle" font-family="Cormorant Garamond, Georgia, serif"
+            font-size="12" font-weight="700" fill="#f0c040" letter-spacing="2"
+            filter="url(#engrave)">CIPHER</text>
+      <text x="170" y="180" text-anchor="middle" font-family="Cormorant Garamond, Georgia, serif"
+            font-size="12" font-weight="700" fill="#f0c040" letter-spacing="2"
+            filter="url(#engrave)">WHEEL</text>
+      <!-- Hub center dot -->
+      <circle cx="170" cy="170" r="6" fill="#e8b84a" stroke="#5c3a08" stroke-width="1"/>
+
+      <!-- Pointer indicator at top -->
+      <polygon points="170,4 164,18 176,18" fill="#e8b84a" opacity="0.9"/>
+    </svg>
+
+    <!-- Shift arrow controls for Caesar -->
+    <div id="shift-controls" style="display:flex;gap:1rem;align-items:center;margin-top:0.2rem">
+      <button id="shift-left" aria-label="Rotate wheel left"
+        style="width:44px;height:44px;border-radius:50%;background:rgba(200,146,42,0.15);border:1px solid var(--brass-dark);color:var(--brass-light);font-size:1.3rem;cursor:pointer;transition:all 0.2s;display:flex;align-items:center;justify-content:center">
+        &#8592;
+      </button>
+      <span id="shift-label" style="font-family:'Courier Prime',monospace;font-size:1.1rem;color:var(--amber);min-width:60px;text-align:center">Shift: 3</span>
+      <button id="shift-right" aria-label="Rotate wheel right"
+        style="width:44px;height:44px;border-radius:50%;background:rgba(200,146,42,0.15);border:1px solid var(--brass-dark);color:var(--brass-light);font-size:1.3rem;cursor:pointer;transition:all 0.2s;display:flex;align-items:center;justify-content:center">
+        &#8594;
+      </button>
+    </div>
+  </div>
+
+  <!-- CONTROLS -->
+  <div class="panel">
+    <!-- Cipher mode tabs -->
+    <div class="cipher-tabs" role="tablist" aria-label="Cipher mode">
+      <button class="cipher-tab active" role="tab" aria-selected="true"  data-cipher="caesar"    aria-controls="panel-caesar">Caesar</button>
+      <button class="cipher-tab"        role="tab" aria-selected="false" data-cipher="vigenere"  aria-controls="panel-vigenere">Vigenère</button>
+      <button class="cipher-tab"        role="tab" aria-selected="false" data-cipher="railfence" aria-controls="panel-railfence">Rail Fence</button>
+      <button class="cipher-tab"        role="tab" aria-selected="false" data-cipher="atbash"    aria-controls="panel-atbash">Atbash</button>
+    </div>
+
+    <!-- Key controls (context-sensitive) -->
+    <div id="key-area">
+      <!-- Caesar -->
+      <div id="panel-caesar" class="key-row" role="tabpanel">
+        <span class="label">Shift Key (1–25)</span>
+        <input type="range" class="key-slider" id="caesar-slider" min="1" max="25" value="3" aria-label="Caesar shift amount">
+        <div class="shift-display" id="caesar-display">3</div>
+      </div>
+
+      <!-- Vigenère -->
+      <div id="panel-vigenere" class="key-row" role="tabpanel" hidden>
+        <span class="label">Vigenère Keyword</span>
+        <input type="text" class="key-input" id="vigenere-key" value="SECRET"
+               placeholder="Enter keyword (letters only)" maxlength="30"
+               autocomplete="off" spellcheck="false" aria-label="Vigenère keyword">
+      </div>
+
+      <!-- Rail Fence -->
+      <div id="panel-railfence" class="key-row" role="tabpanel" hidden>
+        <span class="label">Number of Rails (2–8)</span>
+        <input type="range" class="key-slider" id="railfence-slider" min="2" max="8" value="3" aria-label="Rail fence rails count">
+        <div class="shift-display" id="railfence-display">3 rails</div>
+        <div class="rail-hint" id="rail-diagram" aria-hidden="true"></div>
+      </div>
+
+      <!-- Atbash -->
+      <div id="panel-atbash" class="key-row" role="tabpanel" hidden>
+        <span class="label">Atbash Cipher</span>
+        <div class="cipher-info" style="margin-top:0;border-left-color:var(--copper)">
+          No key needed. Each letter is mapped to its mirror: A↔Z, B↔Y, C↔X&hellip;
+        </div>
+      </div>
+    </div>
+
+    <hr class="brass-rule">
+
+    <!-- Encode / Decode -->
+    <div class="toggle-row" role="group" aria-label="Encode or decode">
+      <button class="mode-btn active" data-mode="encode" aria-pressed="true">&#x1F512; Encode</button>
+      <button class="mode-btn"        data-mode="decode" aria-pressed="false">&#x1F513; Decode</button>
+    </div>
+
+    <!-- Input -->
+    <div class="text-group">
+      <span class="label" id="input-label">Plaintext Message</span>
+      <textarea class="cipher-textarea" id="message-input"
+                aria-labelledby="input-label"
+                placeholder="Type your message here…"
+                rows="4">The quick brown fox jumps over the lazy dog.</textarea>
+    </div>
+
+    <!-- Output -->
+    <div class="text-group">
+      <div class="output-header">
+        <span class="label" id="output-label">Ciphertext Output</span>
+        <button class="copy-btn" id="copy-btn" aria-label="Copy output to clipboard">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+               stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+          </svg>
+          Copy
+        </button>
+      </div>
+      <textarea class="cipher-textarea output-area" id="cipher-output"
+                aria-labelledby="output-label"
+                readonly rows="4"></textarea>
+    </div>
+
+    <!-- Cipher description -->
+    <div class="cipher-info" id="cipher-desc">
+      Caesar cipher shifts each letter by a fixed amount. Julius Caesar himself used a shift of 3.
+    </div>
+  </div>
+</main>
+
+<div id="toast" role="status" aria-live="polite"></div>
+
+<footer>
+  <span>Built by <a href="https://builtbycrew.online/" target="_blank" rel="noopener">BuiltByCrew</a> — a new app every day</span>
+  &nbsp;·&nbsp;
+  <a href="https://github.com/BuiltByCrew/cipherwheel" target="_blank" rel="noopener" aria-label="View source on GitHub">
+    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" style="vertical-align:middle">
+      <path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0 0 24 12c0-6.63-5.37-12-12-12z"/>
+    </svg>
+  </a>
+  &nbsp;·&nbsp;
+  <a href="https://buymeacoffee.com/builtbycrew" target="_blank" rel="noopener">☕ Buy me a coffee</a>
+</footer>
+
+<script>
+(() => {
+  'use strict';
+
+  const ALPHA = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+  const N = 26;
+  const CX = 170, CY = 170;
+
+  // ── STATE ──
+  const state = {
+    cipher: 'caesar',
+    mode: 'encode',
+    caesarShift: 3,
+    vigenereKey: 'SECRET',
+    railfenceRails: 3,
+  };
+
+  // Restore from localStorage
+  (() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem('cipherwheel_state') || '{}');
+      if (saved.caesarShift !== undefined) state.caesarShift = saved.caesarShift;
+      if (saved.vigenereKey) state.vigenereKey = saved.vigenereKey;
+      if (saved.railfenceRails) state.railfenceRails = saved.railfenceRails;
+      if (saved.cipher) state.cipher = saved.cipher;
+      if (saved.mode) state.mode = saved.mode;
+    } catch {}
+  })();
+
+  function saveState() {
+    try { localStorage.setItem('cipherwheel_state', JSON.stringify(state)); } catch {}
+  }
+
+  // ── DOM REFS ──
+  const wheelSvg      = document.getElementById('cipher-wheel-svg');
+  const innerWheel    = document.getElementById('inner-wheel');
+  const outerLettersG = document.getElementById('outer-letters');
+  const innerLettersG = document.getElementById('inner-letters');
+  const innerSpokesG  = document.getElementById('inner-spokes');
+  const outerTicksG   = document.getElementById('outer-ticks');
+  const cipherTabs    = document.querySelectorAll('.cipher-tab');
+  const modeBtns      = document.querySelectorAll('.mode-btn');
+  const messageInput  = document.getElementById('message-input');
+  const cipherOutput  = document.getElementById('cipher-output');
+  const copyBtn       = document.getElementById('copy-btn');
+  const caesarSlider  = document.getElementById('caesar-slider');
+  const caesarDisplay = document.getElementById('caesar-display');
+  const vigenereInput = document.getElementById('vigenere-key');
+  const rfSlider      = document.getElementById('railfence-slider');
+  const rfDisplay     = document.getElementById('railfence-display');
+  const railDiagram   = document.getElementById('rail-diagram');
+  const shiftLeft     = document.getElementById('shift-left');
+  const shiftRight    = document.getElementById('shift-right');
+  const shiftLabel    = document.getElementById('shift-label');
+  const shiftControls = document.getElementById('shift-controls');
+  const cipherDesc    = document.getElementById('cipher-desc');
+  const inputLabel    = document.getElementById('input-label');
+  const outputLabel   = document.getElementById('output-label');
+  const toast         = document.getElementById('toast');
+
+  const PANELS = {
+    caesar:    document.getElementById('panel-caesar'),
+    vigenere:  document.getElementById('panel-vigenere'),
+    railfence: document.getElementById('panel-railfence'),
+    atbash:    document.getElementById('panel-atbash'),
+  };
+
+  const DESCRIPTIONS = {
+    caesar:    'Caesar cipher shifts each letter by a fixed amount. Julius Caesar himself used a shift of 3.',
+    vigenere:  'Vigenère cipher uses a repeating keyword to shift each letter by a different amount — much harder to crack than Caesar.',
+    railfence: 'Rail Fence cipher writes the message in a zigzag pattern across rails, then reads off each rail in sequence.',
+    atbash:    'Atbash cipher maps each letter to its reverse in the alphabet: A↔Z, B↔Y, C↔X. Ancient and elegant.',
+  };
+
+  // ── WHEEL BUILDING ──
+  function makeSVGText(x, y, text, cls, angle) {
+    const el = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+    el.setAttribute('x', x);
+    el.setAttribute('y', y);
+    el.setAttribute('text-anchor', 'middle');
+    el.setAttribute('dominant-baseline', 'central');
+    el.setAttribute('class', cls);
+    el.setAttribute('transform', `rotate(${angle}, ${x}, ${y})`);
+    el.textContent = text;
+    return el;
+  }
+
+  function buildOuterRing() {
+    outerLettersG.innerHTML = '';
+    outerTicksG.innerHTML = '';
+    const R_LETTER = 138;
+    const R_TICK_OUT = 155;
+    const R_TICK_IN  = 148;
+
+    for (let i = 0; i < N; i++) {
+      const angle = (i / N) * 2 * Math.PI - Math.PI / 2;
+      const lx = CX + R_LETTER * Math.cos(angle);
+      const ly = CY + R_LETTER * Math.sin(angle);
+      const degAngle = (i / N) * 360;
+
+      // Letter
+      const txt = makeSVGText(lx, ly, ALPHA[i], 'outer-letter', degAngle);
+      outerLettersG.appendChild(txt);
+
+      // Tick mark
+      const tx1 = CX + R_TICK_IN  * Math.cos(angle);
+      const ty1 = CY + R_TICK_IN  * Math.sin(angle);
+      const tx2 = CX + R_TICK_OUT * Math.cos(angle);
+      const ty2 = CY + R_TICK_OUT * Math.sin(angle);
+      const tick = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+      tick.setAttribute('x1', tx1); tick.setAttribute('y1', ty1);
+      tick.setAttribute('x2', tx2); tick.setAttribute('y2', ty2);
+      tick.setAttribute('class', 'tick-mark');
+      outerTicksG.appendChild(tick);
+    }
+  }
+
+  function buildInnerRing(rotationOffset) {
+    innerLettersG.innerHTML = '';
+    innerSpokesG.innerHTML = '';
+    const R_INNER = 100;
+
+    for (let i = 0; i < N; i++) {
+      const angle = (i / N) * 2 * Math.PI - Math.PI / 2;
+      const lx = CX + R_INNER * Math.cos(angle);
+      const ly = CY + R_INNER * Math.sin(angle);
+      const degAngle = (i / N) * 360;
+
+      // The ciphertext letter at position i (with offset)
+      const cipherIdx = ((i + rotationOffset) % N + N) % N;
+      const txt = makeSVGText(lx, ly, ALPHA[cipherIdx], 'inner-letter', degAngle);
+      innerLettersG.appendChild(txt);
+
+      // Spoke
+      const spoke = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+      spoke.setAttribute('x1', CX); spoke.setAttribute('y1', CY);
+      spoke.setAttribute('x2', lx); spoke.setAttribute('y2', ly);
+      spoke.setAttribute('stroke', '#d4a017');
+      spoke.setAttribute('stroke-width', '0.7');
+      innerSpokesG.appendChild(spoke);
+    }
+  }
+
+  // Smooth rotation animation
+  let currentRotDeg = 0;
+  let targetRotDeg  = 0;
+  let animFrame     = null;
+
+  function animateWheel() {
+    const diff = targetRotDeg - currentRotDeg;
+    if (Math.abs(diff) < 0.15) {
+      currentRotDeg = targetRotDeg;
+      innerWheel.setAttribute('transform', `rotate(${currentRotDeg}, ${CX}, ${CY})`);
+      animFrame = null;
+      return;
+    }
+    currentRotDeg += diff * 0.18;
+    innerWheel.setAttribute('transform', `rotate(${currentRotDeg}, ${CX}, ${CY})`);
+    animFrame = requestAnimationFrame(animateWheel);
+  }
+
+  function setWheelRotation(degrees) {
+    targetRotDeg = degrees;
+    if (!animFrame) animFrame = requestAnimationFrame(animateWheel);
+    // Pulse glow
+    wheelSvg.classList.remove('wheel-pulse');
+    requestAnimationFrame(() => wheelSvg.classList.add('wheel-pulse'));
+    setTimeout(() => wheelSvg.classList.remove('wheel-pulse'), 600);
+  }
+
+  function getWheelDegrees() {
+    if (state.cipher === 'caesar') return (state.caesarShift / N) * 360;
+    if (state.cipher === 'atbash') return (13 / N) * 360; // visual cue
+    if (state.cipher === 'vigenere') {
+      const key = state.vigenereKey.toUpperCase().replace(/[^A-Z]/g, '');
+      const firstShift = key.length ? ALPHA.indexOf(key[0]) : 0;
+      return (firstShift / N) * 360;
+    }
+    return 0;
+  }
+
+  function updateWheel() {
+    buildInnerRing(getCipherWheelOffset());
+    setWheelRotation(getWheelDegrees());
+  }
+
+  function getCipherWheelOffset() {
+    if (state.cipher === 'caesar') return state.caesarShift;
+    if (state.cipher === 'atbash') return 0; // drawn differently
+    if (state.cipher === 'vigenere') {
+      const key = state.vigenereKey.toUpperCase().replace(/[^A-Z]/g, '');
+      return key.length ? ALPHA.indexOf(key[0]) : 0;
+    }
+    return 0;
+  }
+
+  // ── CIPHERS ──
+  function caesarEncrypt(text, shift) {
+    return text.split('').map(ch => {
+      const code = ch.charCodeAt(0);
+      if (code >= 65 && code <= 90) return ALPHA[(code - 65 + shift + N) % N];
+      if (code >= 97 && code <= 122) return ALPHA[(code - 97 + shift + N) % N].toLowerCase();
+      return ch;
+    }).join('');
+  }
+
+  function caesarDecrypt(text, shift) {
+    return caesarEncrypt(text, N - (shift % N));
+  }
+
+  function vigenereEncrypt(text, keyword) {
+    const key = keyword.toUpperCase().replace(/[^A-Z]/g, '');
+    if (!key.length) return text;
+    let ki = 0;
+    return text.split('').map(ch => {
+      const code = ch.charCodeAt(0);
+      if (code >= 65 && code <= 90) {
+        const shifted = (code - 65 + ALPHA.indexOf(key[ki % key.length])) % N;
+        ki++;
+        return ALPHA[shifted];
+      }
+      if (code >= 97 && code <= 122) {
+        const shifted = (code - 97 + ALPHA.indexOf(key[ki % key.length])) % N;
+        ki++;
+        return ALPHA[shifted].toLowerCase();
+      }
+      return ch;
+    }).join('');
+  }
+
+  function vigenereDecrypt(text, keyword) {
+    const key = keyword.toUpperCase().replace(/[^A-Z]/g, '');
+    if (!key.length) return text;
+    let ki = 0;
+    return text.split('').map(ch => {
+      const code = ch.charCodeAt(0);
+      if (code >= 65 && code <= 90) {
+        const shifted = ((code - 65) - ALPHA.indexOf(key[ki % key.length]) + N) % N;
+        ki++;
+        return ALPHA[shifted];
+      }
+      if (code >= 97 && code <= 122) {
+        const shifted = ((code - 97) - ALPHA.indexOf(key[ki % key.length]) + N) % N;
+        ki++;
+        return ALPHA[shifted].toLowerCase();
+      }
+      return ch;
+    }).join('');
+  }
+
+  function railFenceEncrypt(text, rails) {
+    if (rails < 2) return text;
+    const fence = Array.from({ length: rails }, () => []);
+    let rail = 0, dir = 1;
+    for (const ch of text) {
+      fence[rail].push(ch);
+      if (rail === 0) dir = 1;
+      if (rail === rails - 1) dir = -1;
+      rail += dir;
+    }
+    return fence.flat().join('');
+  }
+
+  function railFenceDecrypt(text, rails) {
+    if (rails < 2) return text;
+    const n = text.length;
+    const pattern = [];
+    let rail = 0, dir = 1;
+    for (let i = 0; i < n; i++) {
+      pattern.push(rail);
+      if (rail === 0) dir = 1;
+      if (rail === rails - 1) dir = -1;
+      rail += dir;
+    }
+    // Count per rail
+    const counts = new Array(rails).fill(0);
+    for (const r of pattern) counts[r]++;
+
+    // Split text into rails
+    const railArrs = [];
+    let pos = 0;
+    for (let r = 0; r < rails; r++) {
+      railArrs.push(text.slice(pos, pos + counts[r]).split(''));
+      pos += counts[r];
+    }
+
+    // Read off in original order
+    const railIdxs = new Array(rails).fill(0);
+    return pattern.map(r => railArrs[r][railIdxs[r]++]).join('');
+  }
+
+  function atbash(text) {
+    return text.split('').map(ch => {
+      const code = ch.charCodeAt(0);
+      if (code >= 65 && code <= 90) return ALPHA[25 - (code - 65)];
+      if (code >= 97 && code <= 122) return ALPHA[25 - (code - 97)].toLowerCase();
+      return ch;
+    }).join('');
+  }
+
+  function processCipher() {
+    const msg = messageInput.value;
+    let result = '';
+    const enc = state.mode === 'encode';
+    try {
+      switch (state.cipher) {
+        case 'caesar':
+          result = enc ? caesarEncrypt(msg, state.caesarShift) : caesarDecrypt(msg, state.caesarShift);
+          break;
+        case 'vigenere':
+          result = enc ? vigenereEncrypt(msg, state.vigenereKey) : vigenereDecrypt(msg, state.vigenereKey);
+          break;
+        case 'railfence':
+          result = enc ? railFenceEncrypt(msg, state.railfenceRails) : railFenceDecrypt(msg, state.railfenceRails);
+          break;
+        case 'atbash':
+          result = atbash(msg); // atbash is its own inverse
+          break;
+        default:
+          result = msg;
+      }
+    } catch (err) {
+      result = '[Error processing message]';
+    }
+    // Animate output change
+    cipherOutput.style.opacity = '0.4';
+    requestAnimationFrame(() => {
+      cipherOutput.value = result;
+      cipherOutput.style.transition = 'opacity 0.25s';
+      cipherOutput.style.opacity = '1';
+    });
+  }
+
+  // Rail fence diagram
+  function updateRailDiagram(rails, text) {
+    const sample = (text || 'RAILFENCECIPHER').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 12) || 'RAILFENCECIP';
+    const grid = Array.from({ length: rails }, () => Array(sample.length).fill(' '));
+    let rail = 0, dir = 1;
+    for (let i = 0; i < sample.length; i++) {
+      grid[rail][i] = sample[i];
+      if (rail === 0) dir = 1;
+      if (rail === rails - 1) dir = -1;
+      rail += dir;
+    }
+    railDiagram.textContent = grid.map(row => row.join(' ')).join('\n');
+  }
+
+  // ── UI UPDATE ──
+  function updateCipherUI() {
+    // Panels
+    for (const [key, panel] of Object.entries(PANELS)) {
+      panel.hidden = (key !== state.cipher);
+    }
+    // Tabs
+    cipherTabs.forEach(tab => {
+      const active = tab.dataset.cipher === state.cipher;
+      tab.classList.toggle('active', active);
+      tab.setAttribute('aria-selected', active);
+    });
+    // Show/hide shift controls
+    shiftControls.style.display = (state.cipher === 'caesar') ? 'flex' : 'none';
+    // Description
+    cipherDesc.textContent = DESCRIPTIONS[state.cipher];
+    // Labels
+    if (state.mode === 'encode') {
+      inputLabel.textContent  = 'Plaintext Message';
+      outputLabel.textContent = 'Ciphertext Output';
+    } else {
+      inputLabel.textContent  = 'Ciphertext Message';
+      outputLabel.textContent = 'Plaintext Output';
+    }
+    // Mode buttons
+    modeBtns.forEach(btn => {
+      const active = btn.dataset.mode === state.mode;
+      btn.classList.toggle('active', active);
+      btn.setAttribute('aria-pressed', active);
+    });
+    updateWheel();
+    processCipher();
+    saveState();
+  }
+
+  // ── RESTORE UI STATE ──
+  function restoreUIState() {
+    caesarSlider.value    = state.caesarShift;
+    caesarDisplay.textContent = state.caesarShift;
+    shiftLabel.textContent = `Shift: ${state.caesarShift}`;
+    vigenereInput.value   = state.vigenereKey;
+    rfSlider.value        = state.railfenceRails;
+    rfDisplay.textContent = `${state.railfenceRails} rail${state.railfenceRails > 1 ? 's' : ''}`;
+    updateRailDiagram(state.railfenceRails, messageInput.value);
+  }
+
+  // ── EVENT LISTENERS ──
+
+  // Cipher tabs
+  cipherTabs.forEach(tab => {
+    tab.addEventListener('click', () => {
+      state.cipher = tab.dataset.cipher;
+      updateCipherUI();
+    });
+  });
+
+  // Mode buttons
+  modeBtns.forEach(btn => {
+    btn.addEventListener('click', () => {
+      state.mode = btn.dataset.mode;
+      updateCipherUI();
+    });
+  });
+
+  // Caesar slider
+  caesarSlider.addEventListener('input', () => {
+    state.caesarShift = parseInt(caesarSlider.value, 10);
+    caesarDisplay.textContent = state.caesarShift;
+    shiftLabel.textContent = `Shift: ${state.caesarShift}`;
+    updateWheel();
+    processCipher();
+    saveState();
+  });
+
+  // Caesar arrow buttons
+  shiftLeft.addEventListener('click', () => {
+    state.caesarShift = ((state.caesarShift - 2 + N) % (N - 1)) + 1;
+    caesarSlider.value = state.caesarShift;
+    caesarDisplay.textContent = state.caesarShift;
+    shiftLabel.textContent = `Shift: ${state.caesarShift}`;
+    updateWheel();
+    processCipher();
+    saveState();
+  });
+  shiftRight.addEventListener('click', () => {
+    state.caesarShift = (state.caesarShift % (N - 1)) + 1;
+    caesarSlider.value = state.caesarShift;
+    caesarDisplay.textContent = state.caesarShift;
+    shiftLabel.textContent = `Shift: ${state.caesarShift}`;
+    updateWheel();
+    processCipher();
+    saveState();
+  });
+  shiftLeft.addEventListener('mousedown', () => { shiftLeft.style.transform = 'scale(0.92)'; });
+  shiftLeft.addEventListener('mouseup',   () => { shiftLeft.style.transform = ''; });
+  shiftRight.addEventListener('mousedown',() => { shiftRight.style.transform = 'scale(0.92)'; });
+  shiftRight.addEventListener('mouseup',  () => { shiftRight.style.transform = ''; });
+
+  // Vigenère key
+  vigenereInput.addEventListener('input', () => {
+    state.vigenereKey = vigenereInput.value;
+    updateWheel();
+    processCipher();
+    saveState();
+  });
+
+  // Rail fence
+  rfSlider.addEventListener('input', () => {
+    state.railfenceRails = parseInt(rfSlider.value, 10);
+    rfDisplay.textContent = `${state.railfenceRails} rail${state.railfenceRails > 1 ? 's' : ''}`;
+    updateRailDiagram(state.railfenceRails, messageInput.value);
+    processCipher();
+    saveState();
+  });
+
+  // Message input
+  messageInput.addEventListener('input', () => {
+    if (state.cipher === 'railfence') updateRailDiagram(state.railfenceRails, messageInput.value);
+    processCipher();
+  });
+
+  // Copy button
+  copyBtn.addEventListener('click', () => {
+    const text = cipherOutput.value;
+    if (!text) return;
+    const fallback = () => {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.cssText = 'position:fixed;opacity:0;top:0;left:0';
+      document.body.appendChild(ta);
+      ta.focus(); ta.select();
+      try { document.execCommand('copy'); } catch {}
+      document.body.removeChild(ta);
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).catch(fallback);
+    } else {
+      fallback();
+    }
+    copyBtn.classList.add('copied');
+    copyBtn.textContent = '✓ Copied!';
+    showToast('Copied to clipboard!');
+    setTimeout(() => {
+      copyBtn.classList.remove('copied');
+      copyBtn.innerHTML = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg> Copy`;
+    }, 2000);
+  });
+
+  // ── TOAST ──
+  let toastTimer = null;
+  function showToast(msg) {
+    toast.textContent = msg;
+    toast.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toast.classList.remove('show'), 2200);
+  }
+
+  // ── WHEEL DRAG (touch/mouse) ──
+  let dragging = false;
+  let dragStartAngle = 0;
+  let dragStartShift = 0;
+
+  function getAngle(e) {
+    const rect = wheelSvg.getBoundingClientRect();
+    const cx = rect.left + rect.width  / 2;
+    const cy = rect.top  + rect.height / 2;
+    const { clientX, clientY } = e.touches ? e.touches[0] : e;
+    return Math.atan2(clientY - cy, clientX - cx) * (180 / Math.PI);
+  }
+
+  wheelSvg.addEventListener('mousedown', e => {
+    if (state.cipher !== 'caesar') return;
+    dragging = true;
+    dragStartAngle = getAngle(e);
+    dragStartShift = state.caesarShift;
+    e.preventDefault();
+  });
+  wheelSvg.addEventListener('touchstart', e => {
+    if (state.cipher !== 'caesar') return;
+    dragging = true;
+    dragStartAngle = getAngle(e);
+    dragStartShift = state.caesarShift;
+  }, { passive: true });
+
+  window.addEventListener('mousemove', e => {
+    if (!dragging) return;
+    const angle = getAngle(e);
+    const delta = angle - dragStartAngle;
+    let newShift = Math.round(dragStartShift + (delta / 360) * N);
+    newShift = ((newShift % N) + N) % N || N;
+    if (newShift < 1) newShift = 1;
+    if (newShift > 25) newShift = 25;
+    if (newShift !== state.caesarShift) {
+      state.caesarShift = newShift;
+      caesarSlider.value = newShift;
+      caesarDisplay.textContent = newShift;
+      shiftLabel.textContent = `Shift: ${newShift}`;
+      updateWheel();
+      processCipher();
+      saveState();
+    }
+  });
+  window.addEventListener('touchmove', e => {
+    if (!dragging) return;
+    const angle = getAngle(e);
+    const delta = angle - dragStartAngle;
+    let newShift = Math.round(dragStartShift + (delta / 360) * N);
+    newShift = ((newShift % N) + N) % N || N;
+    if (newShift < 1) newShift = 1;
+    if (newShift > 25) newShift = 25;
+    if (newShift !== state.caesarShift) {
+      state.caesarShift = newShift;
+      caesarSlider.value = newShift;
+      caesarDisplay.textContent = newShift;
+      shiftLabel.textContent = `Shift: ${newShift}`;
+      updateWheel();
+      processCipher();
+      saveState();
+    }
+  }, { passive: true });
+  window.addEventListener('mouseup',  () => { dragging = false; });
+  window.addEventListener('touchend', () => { dragging = false; });
+
+  // ── INIT ──
+  buildOuterRing();
+  restoreUIState();
+  updateCipherUI();
+
+})();
+</script>
+
+</body>
+</html>

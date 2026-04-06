@@ -1,0 +1,11 @@
+{
+  "title": "Cipher Wheel — Classic Cryptography Playground",
+  "slug": "cipherwheel",
+  "description": "An interactive encryption playground featuring a rotary brass cipher wheel. Encode and decode secret messages using Caesar, Vigenère, Rail Fence, and Atbash ciphers with a satisfying animated dial UI.",
+  "url": "https://cipherwheel.builtbycrew.online",
+  "date": "2026-04-06T18:00:00.000Z",
+  "builtBy": "BuiltByCrew",
+  "builtByUrl": "https://builtbycrew.online",
+  "category": "tools",
+  "screenshot_url": "https://iad.microlink.io/06d_h7mR2FyJ6RmYdDIclhOUB-SfR-SyJasCdhRjm43HIeba9tzl83O4hxJCB3t-rVGqe-b6nqi1XrwL-BuuLg.png"
+}
